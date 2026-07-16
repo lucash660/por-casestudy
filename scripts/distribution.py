@@ -1,17 +1,17 @@
-import matplotlib.pyplot as plt
+from scipy.stats import gamma
+import pandas as pd
 
-def match_distribution(df):
-    interarrivals = {}
+def fit_distribution(data):
+    data = data.sort_values("arrival_time_adjusted")
 
-    for port, group in df.groupby("UNLO_bestemming"):
-        times = group["v05_06_Begindt_evenement"].sort_values()
-        ia = times.diff().dt.total_seconds() / 3600  # hours
-        interarrivals[port] = ia.dropna()
+    data["interarrival_hours"] = (
+            data["arrival_time_adjusted"]
+            .diff()
+            .dt.total_seconds() / 3600
+    )
 
+    df_interarrival = data.dropna(subset=["interarrival_hours"])
 
-    for port, ia in interarrivals.items():
-        plt.figure(figsize=(6, 4))
-        plt.hist(ia, bins=40, density=True)
-        plt.title(port)
-        plt.xlabel("Interarrival time (hours)")
-        plt.show()
+    shape, loc, scale = gamma.fit(df_interarrival["interarrival_hours"], floc=0) # the time between vessels cannot have a fixed offset
+
+    return shape, scale
